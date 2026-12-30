@@ -8,7 +8,7 @@ An Android (`arm64-v8a`) Minecraft: Java Edition launcher for versions `1.0 – 
 ### Features
 
 - Runs Minecraft `1.0 – 26.4.1` via embedded ARM64 JREs (`8`, `17`, `21`, `25`), LWJGL 2→3/GLFW bridge (`1.0 – 1.12.2`), Caciocavallo AWT bridge (`1.0 – 1.5.2`), 16 KB page-aligned GL4ES and MobileGlues, and Vulkan 1.4 / SDL3 (`26.1 – 26.4.1`).  
-- Provides offline profiles with `.png` (`64x64` / `64x32`) skin import, public Mojang API username skin fetch, Classic/Slim toggle, and version-matched resource/texture pack sync.  
+- Provides Microsoft + offline profiles with `.png` (`64x64` / `64x32`) skin import, public Mojang API username skin fetch, Classic/Slim toggle, and version-matched resource/texture pack sync.  
 - Provides touch controls: 8-way virtual joystick with auto-sprint, sneak toggle, 9-slot hotbar tap/slide strip, contextual `SHIFT` / `R-CLK` / `ESC` pills, F3 clean-HUD mode, and HUD opacity slider.  
 - Supports Xbox, PlayStation, and Switch controllers.  
 - Tracks instance storage sizes and runs reference-counted cleanup on delete.  
