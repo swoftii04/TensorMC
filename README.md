@@ -32,7 +32,6 @@ Recorded on a Pixel 10 Pro XL (`TensorMC Test` build, `720×1602`, `60 fps`):
 | :---- | :---- |
 | `source/` | Android Gradle project (`AndroidMC-Source`, excludes build artifacts and local secrets) |
 | `ports/` | Patches and notes for modified upstream dependencies (`MobileGlues`, `gl4es`) |
-| `docs/` | Port milestones and status (`PORT_STATUS.md`) |
 | `media/` | Trimmed launcher preview clips (`720x1602`, `60 fps`) |
 | `build/` | Pre-built application binaries |
 
