@@ -13,13 +13,17 @@ An Android (`arm64-v8a`) Minecraft: Java Edition launcher for versions `1.0 – 
 
 ### Launcher Preview
 
-Recorded on a Pixel 10 Pro XL (`TensorMC Test` build, `720×1602`, `60 fps`):
+Recorded on a Pixel 10 Pro XL (`TensorMC Test` build):
 
-- [First-time setup & instance creation](media/01-first-time-setup.mp4) (`18s`)
-- [Account creation & Mojang skin fetch](media/02-account-and-skin.mp4) (`10s`)
-- [Instances, controller bindings & draggable touch layout](media/03-navigation-and-controls.mp4) (`14s`)
-- [Settings, Easter egg & 3D Pixel device preview](media/04-settings-and-3d-phone.mp4) (`21s`)
-- [Welcome back splash screen](media/05-welcome-back-splash.mp4) (`2s`)
+| First-time setup | Account & skin fetch | Controls & touch layout |
+| :---: | :---: | :---: |
+| <img src="media/01-first-time-setup.gif" width="250" alt="First-time setup and instance creation" /> | <img src="media/02-account-and-skin.gif" width="250" alt="Account creation and Mojang skin fetch" /> | <img src="media/03-navigation-and-controls.gif" width="250" alt="Instances, controller bindings, and draggable touch layout" /> |
+| [Full 60 fps MP4 (18s)](media/01-first-time-setup.mp4) | [Full 60 fps MP4 (10s)](media/02-account-and-skin.mp4) | [Full 60 fps MP4 (14s)](media/03-navigation-and-controls.mp4) |
+
+| Settings & 3D device preview | Welcome back splash |
+| :---: | :---: |
+| <img src="media/04-settings-and-3d-phone.gif" width="250" alt="Settings, Easter egg, and 3D Pixel device preview" /> | <img src="media/05-welcome-back-splash.gif" width="250" alt="Welcome back splash screen" /> |
+| [Full 60 fps MP4 (21s)](media/04-settings-and-3d-phone.mp4) | [Full 60 fps MP4 (2s)](media/05-welcome-back-splash.mp4) |
 
 ### Performance
 
@@ -32,7 +36,7 @@ Recorded on a Pixel 10 Pro XL (`TensorMC Test` build, `720×1602`, `60 fps`):
 | :---- | :---- |
 | `source/` | Android Gradle project (`AndroidMC-Source`, excludes build artifacts and local secrets) |
 | `ports/` | Patches and notes for modified upstream dependencies (`MobileGlues`, `gl4es`) |
-| `media/` | Trimmed launcher preview clips (`720x1602`, `60 fps`) |
+| `media/` | Trimmed launcher preview GIFs & `60 fps` MP4 clips |
 | `build/` | Pre-built application binaries |
 
 ## Building from Source
