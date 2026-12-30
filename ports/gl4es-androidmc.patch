@@ -1,0 +1,35 @@
+﻿diff --git a/src/gl/framebuffers.c b/src/gl/framebuffers.c
+index b0f0299..bcca5b9 100644
+--- a/src/gl/framebuffers.c
++++ b/src/gl/framebuffers.c
+@@ -172,6 +172,9 @@ void APIENTRY_GL4ES gl4es_glDeleteFramebuffers(GLsizei n, GLuint *framebuffers)
+     if (globals4es.recyclefbo) {
+         DBG(printf("Recycling %i FBOs\n", n);)
+         noerrorShim();
++        if (!glstate->fbo.old) {
++            glstate->fbo.old = (oldfbos_t*)calloc(1, sizeof(oldfbos_t));
++        }
+         if(glstate->fbo.old->cap == 0) {
+             glstate->fbo.old->cap = 16;
+             glstate->fbo.old->fbos = (GLuint*)malloc(glstate->fbo.old->cap * sizeof(GLuint));
+diff --git a/src/gl/init.c b/src/gl/init.c
+index 9c26f8b..be7870e 100644
+--- a/src/gl/init.c
++++ b/src/gl/init.c
+@@ -271,6 +271,7 @@ void initialize_gl4es() {
+     glx_init();
+ #endif
+ 
++    env(LIBGL_RECYCLEFBO, globals4es.recyclefbo, "Recycling of FBO enabled");
+     gl_init();
+ 
+ #ifdef GL4ES_COMPILE_FOR_USE_IN_SHARED_LIB
+@@ -280,8 +281,6 @@ void initialize_gl4es() {
+ #endif
+ #endif
+ 
+-    env(LIBGL_RECYCLEFBO, globals4es.recyclefbo, "Recycling of FBO enabled");
+-
+     // Texture hacks
+     globals4es.automipmap=ReturnEnvVarInt("LIBGL_MIPMAP");
+     switch(globals4es.automipmap) {

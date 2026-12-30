@@ -1,0 +1,54 @@
+# TensorMC
+
+An Android (`arm64-v8a`) Minecraft: Java Edition launcher for versions `1.0 – 26.4.1` that's exclusive for Pixel Tensor devices.
+
+### Features
+
+- Runs Minecraft `1.0 – 26.4.1` via embedded ARM64 JREs (`8`, `17`, `21`, `25`), LWJGL 2→3/GLFW bridge (`1.0 – 1.12.2`), Caciocavallo AWT bridge (`1.0 – 1.5.2`), 16 KB page-aligned GL4ES and MobileGlues, and Vulkan 1.4 / SDL3 (`26.1 – 26.4.1`).  
+- Provides offline profiles with `.png` (`64x64` / `64x32`) skin import, public Mojang API username skin fetch, Classic/Slim toggle, and version-matched resource/texture pack sync.  
+- Provides touch controls: 8-way virtual joystick with auto-sprint, sneak toggle, 9-slot hotbar tap/slide strip, contextual `SHIFT` / `R-CLK` / `ESC` pills, F3 clean-HUD mode, and HUD opacity slider.  
+- Supports Xbox, PlayStation, and Switch controllers.  
+- Tracks instance storage sizes and runs reference-counted cleanup on delete.  
+- Exports/imports worlds (`.zip`), imports/removes resource and texture packs (`.zip`), and exports screenshots to Gallery.
+
+### Performance
+
+- Builds R8-minified, resource-shrunk, 16 KB ELF-aligned `arm64-v8a` release APK.  
+- Uses tuned G1GC flags, persistent MobileGlues GLSL and Vulkan `VkPipelineCache` caching, and lock-free event paths.
+
+## Repository Layout
+
+| Path | Description |
+| :---- | :---- |
+| `source/` | Android Gradle project (`AndroidMC-Source`, excludes build artifacts and local secrets) |
+| `ports/` | Patches and notes for modified upstream dependencies (`MobileGlues`, `gl4es`) |
+| `docs/` | Port milestones and status (`PORT_STATUS.md`) |
+| `build/` | Pre-built application binaries |
+
+## Building from Source
+
+1. Open `source/` in Android Studio or run Gradle from the command line.  
+2. Set the Android SDK path in `local.properties` with NDK 27+ and `arm64-v8a`.  
+3. Provide a signing keystore for release builds; do not commit `*.jks`, `*.keystore`, or `keystore.properties`.  
+4. Build:
+
+```sh
+cd source
+./gradlew assembleRelease
+```
+
+## Publishing
+
+1. Push `README.md`, `.gitignore`, `source/`, `ports/`, `docs/`, and optionally `website/`.  
+2. Create GitHub Release `v1.0.0`, paste `RELEASE_NOTES.md`, and attach files from `releases/`:  
+   - `TensorMC-v1.0.0-arm64-v8a.apk`  
+   - `TensorMC-Pixel-Desktop-Mode-Trailer.mp4`  
+   - `SHA256SUMS.txt`
+
+> The signing keystore (`TensorMC-Keystore/`) is excluded from this directory. You must provide your own to distribute builds compiled from source.
+
+## Credits
+
+MultiMC, PojavLauncher, EclipseJRE/OpenJDK, Caciocavallo, MobileGlues (LGPL-2.1), GL4ES (MIT), LWJGL 3, GLFW, SDL3, OpenAL Soft, Shaderc/SPIRV-Tools, SPIRV-Cross, FreeType, JNA, XZ Embedded, zlib, Kotlin/Coroutines, OkHttp.
+
+Minecraft is a trademark of Mojang Studios / Microsoft. TensorMC is not affiliated with Mojang Studios or Microsoft.

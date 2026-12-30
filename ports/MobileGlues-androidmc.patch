@@ -1,0 +1,94 @@
+﻿diff --git a/MobileGlues-cpp/3rdparty/SPIRV-Cross b/MobileGlues-cpp/3rdparty/SPIRV-Cross
+--- a/MobileGlues-cpp/3rdparty/SPIRV-Cross
++++ b/MobileGlues-cpp/3rdparty/SPIRV-Cross
+@@ -1 +1 @@
+-Subproject commit a0fba56c34a6700f1724bf9b751da5b488a3775c
++Subproject commit a0fba56c34a6700f1724bf9b751da5b488a3775c-dirty
+diff --git a/MobileGlues-cpp/3rdparty/perfetto b/MobileGlues-cpp/3rdparty/perfetto
+--- a/MobileGlues-cpp/3rdparty/perfetto
++++ b/MobileGlues-cpp/3rdparty/perfetto
+@@ -1 +1 @@
+-Subproject commit 40b529923598b739b2892a536a7692eedbed5685
++Subproject commit 40b529923598b739b2892a536a7692eedbed5685-dirty
+diff --git a/MobileGlues-cpp/CMakeLists.txt b/MobileGlues-cpp/CMakeLists.txt
+index 6a76915..7dafbd1 100644
+--- a/MobileGlues-cpp/CMakeLists.txt
++++ b/MobileGlues-cpp/CMakeLists.txt
+@@ -70,9 +70,9 @@ if (NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
+ endif()
+ 
+ 
+-if (CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT MATCHES "AppleClang")
+-    add_compile_options(-O3 -ffunction-sections -fdata-sections)
+-    add_link_options(-Wl,--gc-sections)
++if (CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT CMAKE_CXX_COMPILER_ID MATCHES "AppleClang")
++    add_compile_options(-O3 -fno-math-errno -ffunction-sections -fdata-sections -DGLOBAL_DEBUG_FORCE_OFF=1)
++    add_link_options(-Wl,--gc-sections -Wl,-z,max-page-size=16384)
+ elseif (CMAKE_CXX_COMPILER_ID MATCHES "MSVC")
+ #    add_compile_options(/O2)
+ else ()
+@@ -152,7 +152,7 @@ if (NOT MSVC AND NOT APPLE)
+     # which is also why --gc-sections never made it into the link. Not on Apple:
+     # ld64 has no -Bsymbolic-functions and fails the link on it, and its
+     # two-level namespace already binds internal calls to this library.
+-    target_link_options(${CMAKE_PROJECT_NAME} PRIVATE -Wl,-Bsymbolic-functions)
++    target_link_options(${CMAKE_PROJECT_NAME} PRIVATE -Wl,-Bsymbolic-functions -Wl,-z,max-page-size=16384)
+ endif()
+ 
+ if(MACOS)
+diff --git a/MobileGlues-cpp/config/settings.cpp b/MobileGlues-cpp/config/settings.cpp
+index 43d5dd0..9e9c180 100644
+--- a/MobileGlues-cpp/config/settings.cpp
++++ b/MobileGlues-cpp/config/settings.cpp
+@@ -121,10 +121,12 @@ void init_settings() {
+     GetEnvVarInt("ZALITH_VERSION_CODE", &zlVersion, 0);
+     int pgwVersion = 0;
+     GetEnvVarInt("PGW_VERSION_CODE", &pgwVersion, 0);
++    int amcVersion = 0;
++    GetEnvVarInt("ANDROIDMC_VERSION_CODE", &amcVersion, 0);
+ 
+     LOG_V("MG_DIR_PATH = %s", mg_directory_path ? mg_directory_path : "(default)")
+ 
+-    if (isInPluginApp == 0 && fclVersion == 0 && zlVersion == 0 && pgwVersion == 0 && !is_custom_mg_dir) {
++    if (isInPluginApp == 0 && fclVersion == 0 && zlVersion == 0 && pgwVersion == 0 && amcVersion == 0 && !is_custom_mg_dir) {
+         LOG_V("Unsupported launcher detected, force using default config.")
+         angleConfig = AngleConfig::DisableIfPossible;
+         noErrorConfig = NoErrorConfig::Auto;
+diff --git a/MobileGlues-cpp/gl/getter.cpp b/MobileGlues-cpp/gl/getter.cpp
+index b58e3dd..bfbf148 100644
+--- a/MobileGlues-cpp/gl/getter.cpp
++++ b/MobileGlues-cpp/gl/getter.cpp
+@@ -182,29 +182,17 @@ void glGetIntegerv(GLenum pname, GLint* params) {
+ 
+ GLenum glGetError() {
+     LOG()
+-    // Both are consumed whether or not they get reported: leaving either latched
+-    // would hand it to a later, unrelated glGetError.
++#if DEBUG || GLOBAL_DEBUG
+     const GLenum backend = GLES.glGetError();
+     const GLenum frontend = g_frontend_error;
+     g_frontend_error = GL_NO_ERROR;
+-
+-    // GL_NO_ERROR, always, in every configuration and whatever ignoreError says.
+-    //
+-    // Deliberate, and not the same thing as not knowing. This layer emulates
+-    // enough of desktop GL on top of GLES that a faithfully forwarded error is
+-    // more often an artefact of how a call had to be translated than something the
+-    // application got wrong -- and hosts treat errors as fatal or fall back to
+-    // slower paths on them. One example from inside this very library:
+-    // gl/buffer.cpp's glMapBuffer asks glGetError and returns nullptr if it is
+-    // not clear, a branch that only stays dead because of this.
+-    //
+-    // What the errors are still for is the log. Every path that raises one names
+-    // itself right next to the call, so a quiet failure is diagnosable from a
+-    // logcat even though the application will never be told.
+     const GLenum swallowed = frontend != GL_NO_ERROR ? frontend : backend;
+     if (swallowed != GL_NO_ERROR) {
+         LOG_W("glGetError -> %s, reported to the application as GL_NO_ERROR", glEnumToString(swallowed))
+     }
++#else
++    g_frontend_error = GL_NO_ERROR;
++#endif
+     return GL_NO_ERROR;
+ }
+ 

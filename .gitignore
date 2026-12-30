@@ -1,0 +1,30 @@
+# Gradle & build outputs
+.gradle/
+.kotlin/
+build/
+source/build/
+source/app/build/
+source/app/.cxx/
+*.apk
+*.aab
+
+# IDE & OS
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Local machine config & signing secrets (NEVER commit!)
+local.properties
+source/local.properties
+keystore.properties
+*.jks
+*.keystore
+TensorMC-Keystore/
+
+# Binary release assets (upload via GitHub Releases instead of git)
+releases/*.apk
+releases/*.aab
+releases/*.mp4
+releases/*.zip
+releases/*.tar.xz
