@@ -23,8 +23,6 @@ Recorded on a Pixel 10 Pro XL (`TensorMC Test` build):
 | <img src="media/01-first-time-setup.gif" width="250" alt="First-time setup and instance creation" /> | <img src="media/02-account-and-skin.gif" width="250" alt="Account creation and Mojang skin fetch" /> | <img src="media/03-navigation-and-controls.gif" width="250" alt="Instances, controller bindings, and draggable touch layout" /> |
 | [Full 60 fps MP4 (18s)](media/01-first-time-setup.mp4) | [Full 60 fps MP4 (10s)](media/02-account-and-skin.mp4) | [Full 60 fps MP4 (14s)](media/03-navigation-and-controls.mp4) |
 
-> **Note:** You can only add an offline account once you sign-in with a Microsoft account that owns Minecraft: Java Edition.
-
 | Settings & 3D device preview | Welcome back splash |
 | :---: | :---: |
 | <img src="media/04-settings-and-3d-phone.gif" width="250" alt="Settings, Easter egg, and 3D Pixel device preview" /> | <img src="media/05-welcome-back-splash.gif" width="250" alt="Welcome back splash screen" /> |
