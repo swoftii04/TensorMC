@@ -98,8 +98,8 @@ fun FirstTimeSetupScreen(
     onSavePerformance: (minMem: Int, maxMem: Int, resolutionScale: Int, framePacing: String) -> Unit,
     onFinish: () -> Unit
 ) {
-    val orderedSteps = remember(isDevBuild) {
-        if (isDevBuild) listOf(STEP_DISCLAIMER, STEP_VERSION, STEP_PERFORMANCE)
+    val orderedSteps = remember(isDevBuild, microsoftSignInContent) {
+        if (isDevBuild || microsoftSignInContent == null) listOf(STEP_DISCLAIMER, STEP_VERSION, STEP_PERFORMANCE)
         else listOf(STEP_DISCLAIMER, STEP_MICROSOFT, STEP_VERSION, STEP_PERFORMANCE)
     }
 

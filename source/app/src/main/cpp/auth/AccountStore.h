@@ -56,6 +56,7 @@ public:
     const std::vector<AccountRecord>& accounts() const { return accounts_; }
     const AccountRecord* activeAccount() const;
     const AccountRecord* findByProfileId(const std::string& profileId) const;
+    bool hasVerifiedMsaAccount() const;
 
     void upsertAccount(AccountRecord record);
     bool setActive(const std::string& profileId);

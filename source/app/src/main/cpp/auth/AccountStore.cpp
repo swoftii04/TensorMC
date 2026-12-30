@@ -137,6 +137,15 @@ const AccountRecord* AccountStore::findByProfileId(const std::string& profileId)
     return nullptr;
 }
 
+bool AccountStore::hasVerifiedMsaAccount() const {
+    for (const auto& acc : accounts_) {
+        if (acc.type == "MSA" && acc.ownsMinecraft && acc.canPlayMinecraft && !acc.profile.id.empty()) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void AccountStore::upsertAccount(AccountRecord record) {
     bool makeActive = record.active || accounts_.empty();
     if (makeActive) {
@@ -145,6 +154,22 @@ void AccountStore::upsertAccount(AccountRecord record) {
     }
     for (auto& a : accounts_) {
         if (a.effectiveId() == record.effectiveId()) {
+            if (record.type == a.type && record.msa.empty() && !a.msa.empty()) {
+                record.msa = a.msa;
+                record.userToken = a.userToken;
+                record.xboxApiToken = a.xboxApiToken;
+                record.mojangServicesToken = a.mojangServicesToken;
+                record.yggdrasilToken = a.yggdrasilToken;
+                record.ownsMinecraft = a.ownsMinecraft;
+                record.canPlayMinecraft = a.canPlayMinecraft;
+            } else if (record.type == a.type &&
+                       !a.profile.skinUrl.empty() &&
+                       a.profile.skinUrl.rfind("http", 0) != 0 &&
+                       fs::exists(a.profile.skinUrl) &&
+                       (record.profile.skinUrl.empty() || record.profile.skinUrl.rfind("http", 0) == 0)) {
+                record.profile.skinUrl = a.profile.skinUrl;
+                record.profile.skinVariant = a.profile.skinVariant;
+            }
             a = std::move(record);
             return;
         }

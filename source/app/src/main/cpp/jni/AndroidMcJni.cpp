@@ -315,6 +315,15 @@ Java_com_swoft_androidmc_nativebridge_NativeCore_nativeRemoveAccount(
 }
 
 JNIEXPORT jstring JNICALL
+Java_com_swoft_androidmc_nativebridge_NativeCore_nativeGetAccountRefreshToken(
+    JNIEnv* env, jobject, jstring jProfileId) {
+    std::lock_guard<std::mutex> lock(state().mutex);
+    const auto* acc = state().accountStore.findByProfileId(fromJString(env, jProfileId));
+    if (!acc) return toJString(env, "");
+    return toJString(env, acc->msa.refreshToken);
+}
+
+JNIEXPORT jstring JNICALL
 Java_com_swoft_androidmc_nativebridge_NativeCore_nativeBuildLaunchPlan(
     JNIEnv* env,
     jobject,
@@ -417,6 +426,10 @@ Java_com_swoft_androidmc_nativebridge_NativeCore_nativeStartInstance(
         std::lock_guard<std::mutex> lock(state().mutex);
         state().instanceManager.reload();
         state().accountStore.load(state().instanceManager.dataRoot());
+        if (!state().accountStore.hasVerifiedMsaAccount()) {
+            if (window) ANativeWindow_release(window);
+            return JNI_FALSE;
+        }
         auto* inst = state().instanceManager.findById(fromJString(env, jInstanceId));
         if (!inst) {
             if (window) ANativeWindow_release(window);

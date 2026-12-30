@@ -150,6 +150,7 @@ object NativeCore {
     private external fun nativeUpsertAccountV3(accountJson: String): Boolean
     private external fun nativeSetActiveAccount(profileId: String): Boolean
     private external fun nativeRemoveAccount(profileId: String): Boolean
+    private external fun nativeGetAccountRefreshToken(profileId: String): String
     private external fun nativeBuildLaunchPlan(
         instanceId: String,
         quickPlayServer: String,
@@ -279,6 +280,7 @@ object NativeCore {
     fun upsertAccountV3(accountJson: JSONObject): Boolean = nativeUpsertAccountV3(accountJson.toString())
     fun setActiveAccount(profileId: String): Boolean = nativeSetActiveAccount(profileId)
     fun removeAccount(profileId: String): Boolean = nativeRemoveAccount(profileId)
+    fun getAccountRefreshToken(profileId: String): String = nativeGetAccountRefreshToken(profileId)
 
     fun buildLaunchPlan(
         instanceId: String,

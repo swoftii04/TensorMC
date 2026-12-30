@@ -497,7 +497,7 @@ LaunchPlan LaunchBuilder::build(
     tokens["assets_index_name"] = assetIndexId;
     tokens["user_properties"] = "{}";
     tokens["auth_xuid"] = "0";
-    tokens["clientid"] = "AndroidMC";
+    tokens["clientid"] = "TensorMC";
 
     if (account) {
         tokens["auth_player_name"] = account->profile.name.empty() ? "Player" : account->profile.name;
@@ -505,6 +505,10 @@ LaunchPlan LaunchBuilder::build(
         tokens["auth_access_token"] = account->yggdrasilToken.token.empty() ? "0" : account->yggdrasilToken.token;
         tokens["auth_session"] = tokens["auth_access_token"];
         tokens["user_type"] = (account->type == "MSA") ? "msa" : "legacy";
+        auto xuidIt = account->xboxApiToken.extra.find("xuid");
+        if (xuidIt != account->xboxApiToken.extra.end() && !xuidIt->second.empty()) {
+            tokens["auth_xuid"] = xuidIt->second;
+        }
         AccountStore helper;
         plan.censorMap = helper.buildCensorMap(account);
     } else {

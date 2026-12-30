@@ -13,6 +13,8 @@ import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.swoft.androidmc.AndroidMcApplication
+import com.swoft.androidmc.auth.DeviceCodePrompt
+import com.swoft.androidmc.auth.MicrosoftAuthManager
 import com.swoft.androidmc.auth.OfflineAccountManager
 import com.swoft.androidmc.auth.SkinManager
 import com.swoft.androidmc.nativebridge.AccountModel
@@ -128,6 +130,8 @@ data class LauncherUiState(
     val mcVersions: List<MetaVersionEntry> = emptyList(),
     val fabricSupportedVersions: Set<String> = emptySet(),
     val downloadProgress: DownloadProgress? = null,
+    val deviceCodePrompt: DeviceCodePrompt? = null,
+    val isSigningIn: Boolean = false,
     val authStatus: String = "",
     val statusMessage: String = "",
     val consoleLogs: List<String> = emptyList(),
@@ -148,6 +152,7 @@ class AndroidMcViewModel(application: Application) : AndroidViewModel(applicatio
     private val modrinthService = ModrinthService()
     private val mrpackImporter = MrpackImporter()
     private val downloader = AssetDownloader(storage)
+    private val microsoftAuth = MicrosoftAuthManager()
     private val accountManager = OfflineAccountManager()
     private val skinManager = SkinManager(storage, application)
     private val jreManager = JreManager(storage)
@@ -166,6 +171,8 @@ class AndroidMcViewModel(application: Application) : AndroidViewModel(applicatio
     private val launchInProgress = AtomicBoolean(false)
     @Volatile
     private var launchJob: Job? = null
+    @Volatile
+    private var authJob: Job? = null
     @Volatile
     private var lastLaunchedInstanceId: String? = null
 
@@ -1239,6 +1246,12 @@ class AndroidMcViewModel(application: Application) : AndroidViewModel(applicatio
         appendLog("LAUNCHER", "Download cancelled by user")
     }
 
+    private fun hasVerifiedMinecraftAccount(accounts: List<AccountModel>): Boolean {
+        return accounts.any {
+            it.type == "MSA" && it.ownsMinecraft && it.canPlayMinecraft && it.profileId.isNotBlank()
+        }
+    }
+
     fun prepareAndLaunchInstance(instance: InstanceModel, quickPlayServer: String = "") {
         if (!launchInProgress.compareAndSet(false, true)) {
             _state.update { it.copy(statusMessage = "Another install/launch is already in progress") }
@@ -1246,6 +1259,50 @@ class AndroidMcViewModel(application: Application) : AndroidViewModel(applicatio
         }
         launchJob = viewModelScope.launch {
             try {
+                val accounts = withContext(Dispatchers.IO) { NativeCore.listAccounts() }
+                if (!hasVerifiedMinecraftAccount(accounts)) {
+                    val msg = "Sign in with a Microsoft account that owns Minecraft: Java Edition under your profile icon to play."
+                    appendLog("ERROR", msg)
+                    _state.update { it.copy(isBusy = false, statusMessage = msg, authStatus = msg) }
+                    return@launch
+                }
+                val activeAcc = accounts.firstOrNull { it.active }
+                    ?: accounts.first { it.type == "MSA" && it.ownsMinecraft && it.canPlayMinecraft && it.profileId.isNotBlank() }
+                if (activeAcc.type == "MSA") {
+                    val nowSec = System.currentTimeMillis() / 1000L
+                    val needsRefresh = !activeAcc.ownsMinecraft ||
+                        !activeAcc.canPlayMinecraft ||
+                        activeAcc.yggExp <= 0L ||
+                        nowSec >= activeAcc.yggExp - 300L
+                    if (needsRefresh) {
+                        _state.update {
+                            it.copy(
+                                isBusy = true,
+                                statusMessage = "Refreshing Microsoft session for ${activeAcc.profileName}..."
+                            )
+                        }
+                        appendLog("LAUNCHER", "Refreshing Microsoft session for ${activeAcc.profileName}...")
+                        val refreshRes = microsoftAuth.refreshAccount(activeAcc) { st ->
+                            _state.update { it.copy(statusMessage = st) }
+                        }
+                        if (refreshRes.isFailure) {
+                            val err = refreshRes.exceptionOrNull()?.message
+                                ?: "Microsoft session expired. Please sign in again under your profile icon."
+                            appendLog("ERROR", err)
+                            _state.update { it.copy(isBusy = false, statusMessage = err, authStatus = err) }
+                            return@launch
+                        }
+                        refreshAll()
+                        val updatedAccounts = withContext(Dispatchers.IO) { NativeCore.listAccounts() }
+                        if (!hasVerifiedMinecraftAccount(updatedAccounts)) {
+                            val err = "Minecraft: Java Edition ownership could not be verified for this account."
+                            appendLog("ERROR", err)
+                            _state.update { it.copy(isBusy = false, statusMessage = err, authStatus = err) }
+                            return@launch
+                        }
+                    }
+                }
+
                 _state.update { it.copy(isBusy = true, statusMessage = "Resolving metadata for ${instance.name}...") }
                 val fabricTag = if (instance.isFabric) ", Fabric ${instance.fabricLoaderVersion}" else ""
                 appendLog("LAUNCHER", "Preparing launch for '${instance.name}' (${instance.minecraftVersion}$fabricTag)")
@@ -1474,10 +1531,131 @@ class AndroidMcViewModel(application: Application) : AndroidViewModel(applicatio
         return null
     }
 
+    fun startMicrosoftLogin() {
+        authJob?.cancel()
+        microsoftAuth.cancelActive()
+        authJob = viewModelScope.launch {
+            try {
+                _state.update {
+                    it.copy(
+                        isSigningIn = true,
+                        deviceCodePrompt = null,
+                        authStatus = "Requesting Microsoft device code..."
+                    )
+                }
+                val codeRes = microsoftAuth.requestDeviceCode()
+                if (codeRes.isFailure) {
+                    val err = codeRes.exceptionOrNull()?.message ?: "Unable to start Microsoft sign-in"
+                    appendLog("ERROR", err)
+                    _state.update {
+                        it.copy(
+                            isSigningIn = false,
+                            deviceCodePrompt = null,
+                            authStatus = err,
+                            statusMessage = err
+                        )
+                    }
+                    return@launch
+                }
+                val prompt = codeRes.getOrThrow()
+                _state.update {
+                    it.copy(
+                        deviceCodePrompt = prompt,
+                        authStatus = "Waiting for sign-in at ${prompt.verificationUri} with code ${prompt.userCode}..."
+                    )
+                }
+                val loginRes = microsoftAuth.completeDeviceCodeLogin(prompt) { st ->
+                    _state.update { it.copy(authStatus = st) }
+                }
+                if (loginRes.isSuccess) {
+                    val name = loginRes.getOrThrow()
+                    val msg = "Signed in as $name (Verified Minecraft: Java Edition)"
+                    appendLog("LAUNCHER", msg)
+                    _state.update {
+                        it.copy(
+                            isSigningIn = false,
+                            deviceCodePrompt = null,
+                            authStatus = msg,
+                            statusMessage = "Signed in as $name",
+                            skinVersion = it.skinVersion + 1L
+                        )
+                    }
+                    refreshAll()
+                } else {
+                    val err = loginRes.exceptionOrNull()?.message ?: "Microsoft sign-in failed"
+                    appendLog("ERROR", err)
+                    _state.update {
+                        it.copy(
+                            isSigningIn = false,
+                            deviceCodePrompt = null,
+                            authStatus = err,
+                            statusMessage = err
+                        )
+                    }
+                }
+            } catch (_: CancellationException) {
+                _state.update {
+                    it.copy(
+                        isSigningIn = false,
+                        deviceCodePrompt = null,
+                        authStatus = "Microsoft sign-in cancelled"
+                    )
+                }
+            } finally {
+                authJob = null
+            }
+        }
+    }
+
+    fun cancelMicrosoftLogin() {
+        microsoftAuth.cancelActive()
+        authJob?.cancel()
+        authJob = null
+        _state.update {
+            it.copy(
+                isSigningIn = false,
+                deviceCodePrompt = null,
+                authStatus = "Microsoft sign-in cancelled"
+            )
+        }
+    }
+
+    fun refreshMicrosoftAccount(account: AccountModel) {
+        if (account.type != "MSA") return
+        viewModelScope.launch {
+            _state.update { it.copy(isBusy = true, authStatus = "Refreshing ${account.profileName}...") }
+            val res = microsoftAuth.refreshAccount(account) { st ->
+                _state.update { it.copy(authStatus = st) }
+            }
+            val msg = if (res.isSuccess) {
+                "Refreshed Microsoft session for ${res.getOrThrow()}"
+            } else {
+                res.exceptionOrNull()?.message ?: "Failed to refresh Microsoft session"
+            }
+            appendLog(if (res.isSuccess) "LAUNCHER" else "ERROR", msg)
+            _state.update {
+                it.copy(
+                    isBusy = false,
+                    authStatus = msg,
+                    statusMessage = msg,
+                    skinVersion = it.skinVersion + 1L
+                )
+            }
+            refreshAll()
+        }
+    }
+
     fun addOfflineAccount(username: String) {
         viewModelScope.launch(Dispatchers.IO) {
+            val existing = NativeCore.listAccounts()
+            if (!hasVerifiedMinecraftAccount(existing)) {
+                val msg = "Sign in with a Microsoft account that owns Minecraft: Java Edition before creating offline profiles."
+                _state.update { it.copy(authStatus = msg, statusMessage = msg) }
+                return@launch
+            }
             val ok = accountManager.addOfflineAccount(username)
-            _state.update { it.copy(authStatus = if (ok) "Offline profile added" else "Invalid username") }
+            val msg = if (ok) "Offline profile added" else "Invalid username"
+            _state.update { it.copy(authStatus = msg, statusMessage = msg) }
             refreshAll()
         }
     }

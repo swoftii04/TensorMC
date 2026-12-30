@@ -179,6 +179,9 @@ fun AndroidMcApp(vm: AndroidMcViewModel = viewModel()) {
     if (!state.setupCompleted) {
         val isDevBuild = BuildConfig.DEBUG || BuildConfig.APPLICATION_ID.endsWith(".devel")
         val setupActiveAccount = state.accounts.firstOrNull { it.active } ?: state.accounts.firstOrNull()
+        val hasVerifiedMsa = state.accounts.any {
+            it.type == "MSA" && it.ownsMinecraft && it.canPlayMinecraft && it.profileId.isNotBlank()
+        }
         FirstTimeSetupScreen(
             isDevBuild = isDevBuild,
             activeAccount = setupActiveAccount,
@@ -188,6 +191,94 @@ fun AndroidMcApp(vm: AndroidMcViewModel = viewModel()) {
             instances = state.instances,
             globalSettings = state.globalSettings,
             isBusy = state.isBusy,
+            microsoftSignInContent = if (isDevBuild) null else { onContinue ->
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = if (hasVerifiedMsa) {
+                            "Minecraft: Java Edition ownership verified."
+                        } else {
+                            "Sign in with a Microsoft account that owns Minecraft: Java Edition to continue. Ownership is verified directly with Xbox Live and Mojang services."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    val prompt = state.deviceCodePrompt
+                    if (hasVerifiedMsa) {
+                        Button(
+                            onClick = onContinue,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Continue")
+                        }
+                    } else if (prompt != null) {
+                        SelectionContainer {
+                            Text(
+                                text = prompt.userCode,
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Text(
+                            text = prompt.verificationUri,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                    cm.setPrimaryClip(ClipData.newPlainText("Microsoft code", prompt.userCode))
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Copy code")
+                            }
+                            Button(
+                                onClick = {
+                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(prompt.verificationUri))
+                                    runCatching { context.startActivity(intent) }
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Open link")
+                            }
+                        }
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        OutlinedButton(
+                            onClick = { vm.cancelMicrosoftLogin() },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Cancel sign-in")
+                        }
+                    } else if (state.isSigningIn) {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        OutlinedButton(
+                            onClick = { vm.cancelMicrosoftLogin() },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Cancel sign-in")
+                        }
+                    } else {
+                        Button(
+                            onClick = { vm.startMicrosoftLogin() },
+                            enabled = !state.isBusy,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Sign in with Microsoft")
+                        }
+                    }
+                    if (state.authStatus.isNotBlank()) {
+                        Text(
+                            text = state.authStatus,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            },
             onCreateInstance = { name, version, useFabric, onDone ->
                 vm.createInstance(name, version, "", useFabric, onDone)
             },
@@ -499,11 +590,16 @@ fun AndroidMcApp(vm: AndroidMcViewModel = viewModel()) {
                 if (showProfileManager) {
                     AccountsScreen(
                         accounts = state.accounts,
+                        deviceCodePrompt = state.deviceCodePrompt,
+                        isSigningIn = state.isSigningIn,
                         authStatus = state.authStatus,
                         skinVersion = state.skinVersion,
                         isBusy = state.isBusy,
                         renderSkinPreview = { path, slim -> vm.renderSkinPreview(path, slim) },
                         renderSkinAvatar = { path -> vm.renderSkinAvatar(path, 96) },
+                        onStartMicrosoftLogin = { vm.startMicrosoftLogin() },
+                        onCancelMicrosoftLogin = { vm.cancelMicrosoftLogin() },
+                        onRefreshMicrosoftAccount = { vm.refreshMicrosoftAccount(it) },
                         onAddOfflineAccount = { vm.addOfflineAccount(it) },
                         onSetActive = { vm.setActiveAccount(it) },
                         onRemove = { vm.removeAccount(it) },
@@ -764,11 +860,16 @@ fun AndroidMcApp(vm: AndroidMcViewModel = viewModel()) {
                             accountSettingsContent = {
                                 AccountsScreen(
                                     accounts = state.accounts,
+                                    deviceCodePrompt = state.deviceCodePrompt,
+                                    isSigningIn = state.isSigningIn,
                                     authStatus = state.authStatus,
                                     skinVersion = state.skinVersion,
                                     isBusy = state.isBusy,
                                     renderSkinPreview = { path, slim -> vm.renderSkinPreview(path, slim) },
                                     renderSkinAvatar = { path -> vm.renderSkinAvatar(path, 96) },
+                                    onStartMicrosoftLogin = { vm.startMicrosoftLogin() },
+                                    onCancelMicrosoftLogin = { vm.cancelMicrosoftLogin() },
+                                    onRefreshMicrosoftAccount = { vm.refreshMicrosoftAccount(it) },
                                     onAddOfflineAccount = { vm.addOfflineAccount(it) },
                                     onSetActive = { vm.setActiveAccount(it) },
                                     onRemove = { vm.removeAccount(it) },
@@ -851,6 +952,11 @@ fun AndroidMcApp(vm: AndroidMcViewModel = viewModel()) {
             onManageProfiles = {
                 showAccountDialog = false
                 showProfileManager = true
+            },
+            onSignInMicrosoft = {
+                showAccountDialog = false
+                showProfileManager = true
+                vm.startMicrosoftLogin()
             },
             onAddProfile = {
                 showAccountDialog = false
@@ -963,12 +1069,16 @@ private fun GoogleAccountSwitcherDialog(
     renderSkinAvatar: (String) -> Bitmap?,
     onSwitchAccount: (String) -> Unit,
     onManageProfiles: () -> Unit,
+    onSignInMicrosoft: () -> Unit,
     onAddProfile: () -> Unit,
     onOpenSettings: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val activeKey = activeAccount?.let { it.profileId.ifBlank { it.profileName } }
     val otherAccounts = accounts.filter { it.profileId.ifBlank { it.profileName } != activeKey }
+    val hasVerifiedMsa = accounts.any {
+        it.type == "MSA" && it.ownsMinecraft && it.canPlayMinecraft && it.profileId.isNotBlank()
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -1055,8 +1165,13 @@ private fun GoogleAccountSwitcherDialog(
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
+                                    val acctType = if (activeAccount.type == "MSA") {
+                                        if (activeAccount.ownsMinecraft && activeAccount.canPlayMinecraft) "Microsoft, Verified" else "Microsoft"
+                                    } else {
+                                        "Offline profile"
+                                    }
                                     Text(
-                                        text = if (hasCustomSkin) "Offline profile, Custom skin" else "Offline profile, Default skin",
+                                        text = if (hasCustomSkin) "$acctType, Custom skin" else "$acctType, Default skin",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -1088,14 +1203,21 @@ private fun GoogleAccountSwitcherDialog(
                                     size = 56.dp
                                 )
                                 Text(
-                                    text = "No profile yet",
+                                    text = "Not signed in",
                                     style = MaterialTheme.typography.titleMedium
                                 )
                                 Text(
-                                    text = "Create an offline profile to customize your skin and play.",
+                                    text = "Sign in with a Microsoft account that owns Minecraft: Java Edition.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Button(
+                                    onClick = onSignInMicrosoft,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text("Sign in with Microsoft")
+                                }
                             }
                         }
 
@@ -1128,7 +1250,7 @@ private fun GoogleAccountSwitcherDialog(
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                             Text(
-                                                text = "Offline profile",
+                                                text = if (acc.type == "MSA") "Microsoft account" else "Offline profile",
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
@@ -1138,35 +1260,37 @@ private fun GoogleAccountSwitcherDialog(
                             }
                         }
 
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .clickable { onAddProfile() }
-                                .padding(horizontal = 6.dp, vertical = 10.dp)
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
+                        if (hasVerifiedMsa) {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .clickable { onAddProfile() }
+                                    .padding(horizontal = 6.dp, vertical = 10.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.Add,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(20.dp)
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Add,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                Text(
+                                    text = "Add offline profile",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium
                                 )
                             }
-                            Text(
-                                text = "Add another profile",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium
-                            )
                         }
                     }
                 }

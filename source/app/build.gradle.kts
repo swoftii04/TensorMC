@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -10,11 +12,18 @@ android {
     ndkVersion = "27.2.12479018"
 
     defaultConfig {
-        applicationId = "com.tensormc.devel"
+        applicationId = "com.tensormc.release"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.0-rc1"
+
+        val msaClientId = (project.findProperty("TENSORMC_MSA_CLIENT_ID") as String?)
+            ?.takeIf { it.isNotBlank() }
+            ?: (project.findProperty("ANDROIDMC_MSA_CLIENT_ID") as String?)
+                ?.takeIf { it.isNotBlank() }
+            ?: "ee9b4603-6a6b-456f-850d-f384d8062fd3"
+        buildConfigField("String", "MSA_CLIENT_ID", "\"$msaClientId\"")
 
         ndk {
             abiFilters.clear()
@@ -33,11 +42,26 @@ android {
         }
     }
 
+    signingConfigs {
+        val ksPropsFile = rootProject.file("../TensorMC-Keystore/keystore.properties")
+        if (ksPropsFile.isFile) {
+            val props = Properties()
+            ksPropsFile.inputStream().use { props.load(it) }
+            create("tensormcRelease") {
+                storeFile = file(props.getProperty("storeFile"))
+                storePassword = props.getProperty("storePassword")
+                keyAlias = props.getProperty("keyAlias")
+                keyPassword = props.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("tensormcRelease")
+                ?: signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
