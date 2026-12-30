@@ -28,6 +28,21 @@ Recorded on a Pixel 10 Pro XL (`TensorMC Test` build):
 | <img src="media/04-settings-and-3d-phone.gif" width="250" alt="Settings, Easter egg, and 3D Pixel device preview" /> | <img src="media/05-welcome-back-splash.gif" width="250" alt="Welcome back splash screen" /> |
 | [Full 60 fps MP4 (21s)](media/04-settings-and-3d-phone.mp4) | [Full 60 fps MP4 (2s)](media/05-welcome-back-splash.mp4) |
 
+### Gameplay Preview
+
+<p align="center">
+  <img src="media/gameplay-pixel10proxl.gif" width="760" alt="Pixel 10 Pro XL gameplay clip at Display Hz (120)" /><br />
+  <a href="media/gameplay-pixel10proxl.mp4">Full 60 fps MP4 (28s, 1280×576)</a>
+</p>
+
+> This gameplay was captured directly on a Pixel 10 Pro XL. It was running at Display Hz (120) and at 100% screen resolution. Ram was set to 4096 MB.
+>
+> Default in-game settings are used (see screenshots):
+
+| Display | Quality & Performance | Quality & Preferences |
+| :---: | :---: | :---: |
+| <img src="media/gameplay-settings-1.jpg" width="260" alt="Video Settings: Display" /> | <img src="media/gameplay-settings-2.jpg" width="260" alt="Video Settings: Quality & Performance" /> | <img src="media/gameplay-settings-3.jpg" width="260" alt="Video Settings: Quality & Preferences" /> |
+
 ### Performance
 
 - Builds R8-minified, resource-shrunk, 16 KB ELF-aligned `arm64-v8a` release APK.  
@@ -39,7 +54,7 @@ Recorded on a Pixel 10 Pro XL (`TensorMC Test` build):
 | :---- | :---- |
 | `source/` | Android Gradle project (`AndroidMC-Source`, excludes build artifacts and local secrets) |
 | `ports/` | Patches and notes for modified upstream dependencies (`MobileGlues`, `gl4es`) |
-| `media/` | Trimmed launcher preview GIFs & `60 fps` MP4 clips |
+| `media/` | Trimmed launcher & gameplay preview GIFs, `60 fps` MP4 clips, and settings screenshots |
 | `build/` | Pre-built application binaries |
 
 ## Building from Source
