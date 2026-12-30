@@ -1,6 +1,9 @@
-# TensorMC
+# <img src="media/tensormc-icon.svg" width="36" height="36" alt="TensorMC icon" align="absmiddle" /> TensorMC
 
 An Android (`arm64-v8a`) Minecraft: Java Edition launcher for versions `1.0 – 26.4.1` that's exclusive for Pixel Tensor devices.
+
+> [!IMPORTANT]
+> A Microsoft account is required to use TensorMC. TensorMC requires signing in directly with a Microsoft account that owns a valid copy of Minecraft: Java Edition. We do not condone, support, or enable piracy.
 
 ### Features
 
