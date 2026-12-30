@@ -11,6 +11,16 @@ An Android (`arm64-v8a`) Minecraft: Java Edition launcher for versions `1.0 – 
 - Tracks instance storage sizes and runs reference-counted cleanup on delete.  
 - Exports/imports worlds (`.zip`), imports/removes resource and texture packs (`.zip`), and exports screenshots to Gallery.
 
+### Launcher Preview
+
+Recorded on a Pixel 10 Pro XL (`TensorMC Test` build, `720×1602`, `60 fps`):
+
+- [First-time setup & instance creation](media/01-first-time-setup.mp4) (`18s`)
+- [Account creation & Mojang skin fetch](media/02-account-and-skin.mp4) (`10s`)
+- [Instances, controller bindings & draggable touch layout](media/03-navigation-and-controls.mp4) (`14s`)
+- [Settings, Easter egg & 3D Pixel device preview](media/04-settings-and-3d-phone.mp4) (`21s`)
+- [Welcome back splash screen](media/05-welcome-back-splash.mp4) (`2s`)
+
 ### Performance
 
 - Builds R8-minified, resource-shrunk, 16 KB ELF-aligned `arm64-v8a` release APK.  
@@ -23,6 +33,7 @@ An Android (`arm64-v8a`) Minecraft: Java Edition launcher for versions `1.0 – 
 | `source/` | Android Gradle project (`AndroidMC-Source`, excludes build artifacts and local secrets) |
 | `ports/` | Patches and notes for modified upstream dependencies (`MobileGlues`, `gl4es`) |
 | `docs/` | Port milestones and status (`PORT_STATUS.md`) |
+| `media/` | Trimmed launcher preview clips (`720x1602`, `60 fps`) |
 | `build/` | Pre-built application binaries |
 
 ## Building from Source
