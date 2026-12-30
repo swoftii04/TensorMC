@@ -1,3 +1,5 @@
+PENDING MOJANG APPROVAL
+
 # <img src="media/tensormc-icon.svg" width="36" height="36" alt="TensorMC icon" align="absmiddle" /> TensorMC
 
 An Android (`arm64-v8a`) Minecraft: Java Edition launcher for versions `1.0 – 26.4.1` that's exclusive for Pixel Tensor devices.
